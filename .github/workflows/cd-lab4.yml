@@ -23,14 +23,14 @@ jobs:
 
       - name: Restore & Build
         run: |
-          dotnet restore lab4/Lab4.Tests/Lab4.Tests.csproj
-          dotnet build lab4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
+          dotnet restore laba4/lab4/Lab4.Tests/Lab4.Tests.csproj
+          dotnet build laba4/lab4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
 
       - name: Verify Tests Before Release
-        run: dotnet test lab4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release
+        run: dotnet test laba4/lab4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release
 
       - name: Pack Release
-        run: zip -r Lab4-${{ github.ref_name }}.zip lab4/laba4/bin/Release/*
+        run: zip -r Lab4-${{ github.ref_name }}.zip laba4/lab4/laba4/bin/Release/*
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
