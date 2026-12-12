@@ -4,11 +4,13 @@ on:
   push:
     branches: [ "feature-laba4", "main" ]
     paths:
+      - 'laba4/**'
       - 'lab4/**'
       - '.github/workflows/ci-lab4.yml'
   pull_request:
     branches: [ "main" ]
     paths:
+      - 'laba4/**'
       - 'lab4/**'
 
 jobs:
@@ -24,18 +26,26 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore
-        run: dotnet restore laba4/laba4/Lab4.Tests/Lab4.Tests.csproj
+      - name: Find & Restore
+        run: |
+          TEST_PROJ=$(find . -name "Lab4.Tests.csproj" | head -n 1)
+          if [ -z "$TEST_PROJ" ]; then
+            echo "ОШИБКА: Файл Lab4.Tests.csproj не найден в репозитории! Проверьте, запушена ли папка с лабой."
+            find . -maxdepth 3 -not -path '*/.*'
+            exit 1
+          fi
+          echo "TEST_PROJ=$TEST_PROJ" >> $GITHUB_ENV
+          dotnet restore "$TEST_PROJ"
 
       - name: Build
-        run: dotnet build laba4/laba4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
+        run: dotnet build "$TEST_PROJ" --configuration Release --no-restore
 
       - name: Test & Coverage
-        run: dotnet test laba4/laba4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage"
-
+        run: dotnet test "$TEST_PROJ" --no-build --configuration Release --collect:"XPlat Code Coverage"
 
       - name: Coverage Report
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
-          reportgenerator -reports:"lab4/Lab4.Tests/TestResults/*/coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:TextSummary
+          reportgenerator -reports:"**/TestResults/*/coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:TextSummary
           cat coveragereport/Summary.txt
+
