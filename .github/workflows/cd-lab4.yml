@@ -1,0 +1,44 @@
+name: CD Lab 4
+
+on:
+  push:
+    tags:
+      - 'lab4-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore, Build & Test
+        shell: pwsh
+        run: |
+          $testProj = (Get-ChildItem -Recurse -Filter "Lab4.Tests.csproj" | Select-Object -First 1).FullName
+          $mainProj = (Get-ChildItem -Recurse -Filter "laba4.csproj" | Select-Object -First 1).FullName
+          $mainDir = Split-Path $mainProj -Parent
+          echo "MAIN_DIR=$mainDir" >> $env:GITHUB_ENV
+          dotnet restore $testProj
+          dotnet build $testProj --configuration Release --no-restore
+          dotnet test $testProj --no-build --configuration Release
+
+      - name: Pack Release
+        shell: pwsh
+        run: Compress-Archive -Path "$env:MAIN_DIR\bin\Release\net10.0\*" -DestinationPath "Lab4-${{ github.ref_name }}.zip"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Lab4-${{ github.ref_name }}.zip
+          generate_release_notes: true
+
