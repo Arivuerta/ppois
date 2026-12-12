@@ -1,0 +1,39 @@
+name: CD Lab 4
+
+on:
+  push:
+    tags:
+      - 'lab4-v*' # Сработает только при пуше тега вида lab4-v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Build
+        run: |
+          dotnet restore lab4/Lab4.Tests/Lab4.Tests.csproj
+          dotnet build lab4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
+
+      - name: Verify Tests Before Release
+        run: dotnet test lab4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release
+
+      - name: Pack Release
+        run: zip -r Lab4-${{ github.ref_name }}.zip lab4/laba4/bin/Release/*
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Lab4-${{ github.ref_name }}.zip
+          generate_release_notes: true
