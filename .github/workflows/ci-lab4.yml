@@ -1,0 +1,40 @@
+name: CI Lab 4
+
+on:
+  push:
+    branches: [ "feature-laba4", "main" ]
+    paths:
+      - 'lab4/**'
+      - '.github/workflows/ci-lab4.yml'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'lab4/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore lab4/Lab4.Tests/Lab4.Tests.csproj
+
+      - name: Build
+        run: dotnet build lab4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
+
+      - name: Test & Coverage
+        run: dotnet test lab4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Coverage Report
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"lab4/Lab4.Tests/TestResults/*/coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:TextSummary
+          cat coveragereport/Summary.txt
