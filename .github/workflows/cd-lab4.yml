@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Checkout
@@ -22,17 +22,19 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore, Build & Test
+        shell: pwsh
         run: |
-          TEST_PROJ=$(find . -name "Lab4.Tests.csproj" | head -n 1)
-          MAIN_PROJ=$(find . -name "laba4.csproj" | head -n 1)
-          MAIN_DIR=$(dirname "$MAIN_PROJ")
-          echo "MAIN_DIR=$MAIN_DIR" >> $GITHUB_ENV
-          dotnet restore "$TEST_PROJ"
-          dotnet build "$TEST_PROJ" --configuration Release --no-restore
-          dotnet test "$TEST_PROJ" --no-build --configuration Release
+          $testProj = (Get-ChildItem -Recurse -Filter "Lab4.Tests.csproj" | Select-Object -First 1).FullName
+          $mainProj = (Get-ChildItem -Recurse -Filter "laba4.csproj" | Select-Object -First 1).FullName
+          $mainDir = Split-Path $mainProj -Parent
+          echo "MAIN_DIR=$mainDir" >> $env:GITHUB_ENV
+          dotnet restore $testProj
+          dotnet build $testProj --configuration Release --no-restore
+          dotnet test $testProj --no-build --configuration Release
 
       - name: Pack Release
-        run: zip -r Lab4-${{ github.ref_name }}.zip "$MAIN_DIR"/bin/Release/*
+        shell: pwsh
+        run: Compress-Archive -Path "$env:MAIN_DIR\bin\Release\net10.0\*" -DestinationPath "Lab4-${{ github.ref_name }}.zip"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
