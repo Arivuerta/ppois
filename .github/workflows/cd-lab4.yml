@@ -3,7 +3,7 @@ name: CD Lab 4
 on:
   push:
     tags:
-      - 'lab4-v*' # Сработает только при пуше тега вида lab4-v1.0.0
+      - 'lab4-v*'
 
 permissions:
   contents: write
@@ -21,19 +21,22 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore & Build
+      - name: Restore, Build & Test
         run: |
-          dotnet restore laba4/lab4/Lab4.Tests/Lab4.Tests.csproj
-          dotnet build laba4/lab4/Lab4.Tests/Lab4.Tests.csproj --configuration Release --no-restore
-
-      - name: Verify Tests Before Release
-        run: dotnet test laba4/lab4/Lab4.Tests/Lab4.Tests.csproj --no-build --configuration Release
+          TEST_PROJ=$(find . -name "Lab4.Tests.csproj" | head -n 1)
+          MAIN_PROJ=$(find . -name "laba4.csproj" | head -n 1)
+          MAIN_DIR=$(dirname "$MAIN_PROJ")
+          echo "MAIN_DIR=$MAIN_DIR" >> $GITHUB_ENV
+          dotnet restore "$TEST_PROJ"
+          dotnet build "$TEST_PROJ" --configuration Release --no-restore
+          dotnet test "$TEST_PROJ" --no-build --configuration Release
 
       - name: Pack Release
-        run: zip -r Lab4-${{ github.ref_name }}.zip laba4/lab4/laba4/bin/Release/*
+        run: zip -r Lab4-${{ github.ref_name }}.zip "$MAIN_DIR"/bin/Release/*
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: Lab4-${{ github.ref_name }}.zip
           generate_release_notes: true
+
