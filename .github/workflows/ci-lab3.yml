@@ -1,0 +1,58 @@
+name: CI - Lab 3 (Hospital)
+
+on:
+  push:
+    branches: [ main, master, feature-laba3 ]
+    paths:
+      - 'laba3/**'
+      - '.github/workflows/ci-lab3.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'laba3/**'
+      - '.github/workflows/ci-lab3.yml'
+
+defaults:
+  run:
+    working-directory: ./laba3
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Hospital/Hospital.slnx
+
+      - name: Build solution
+        run: dotnet build Hospital/Hospital.slnx --no-restore --configuration Release
+
+      - name: Run NUnit tests with Coverlet
+        run: >
+          dotnet test Hospital/Hospital.slnx --no-build --configuration Release
+          --settings Hospital.Tests/coverlet.runsettings
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+
+      - name: Verify Code Coverage >= 90%
+        run: |
+          COVERAGE_FILE=$(find ./TestResults -name "coverage.cobertura.xml" | head -n 1)
+          if [ -z "$COVERAGE_FILE" ]; then
+            echo "Coverage report not found!"
+            exit 1
+          fi
+          LINE_RATE=$(grep -oP 'line-rate="\K[0-9.]+' "$COVERAGE_FILE" | head -n 1)
+          PERCENT=$(awk "BEGIN {printf \"%.2f\", $LINE_RATE * 100}")
+          echo "Current Line Coverage: ${PERCENT}%"
+          if awk "BEGIN {exit !($PERCENT < 90.0)}"; then
+            echo "ERROR: Code coverage (${PERCENT}%) is below required 90%!"
+            exit 1
+          fi
