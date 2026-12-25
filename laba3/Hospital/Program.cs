@@ -1,0 +1,1 @@
+new Hospital.Menu().Run();
