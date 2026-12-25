@@ -1,0 +1,50 @@
+name: CD - Lab 3 Release
+
+on:
+  push:
+    tags:
+      - 'lab3-v*'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: ./laba3
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run tests before release
+        run: >
+          dotnet test Hospital/Hospital.slnx --configuration Release
+          --settings Hospital.Tests/coverlet.runsettings
+
+      - name: Publish self-contained Windows executable
+        run: >
+          dotnet publish Hospital/Hospital.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -o ./publish
+
+      - name: Archive release build
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./Hospital-${{ github.ref_name }}-win-x64.zip
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: laba3/Hospital-${{ github.ref_name }}-win-x64.zip
+          generate_release_notes: true
